@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "right_click_emulator",
+  "version": "${version}",
+  "name": "Right Click Emulator",
+  "description": "Hold Control and left-click on a Mac trackpad to right-click in Minecraft.",
+  "authors": ["Dyanmiccode"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.dyanmiccode.rightclick.RightClickEmulator"]
+  },
+  "mixins": ["right_click_emulator.mixins.json"],
+  "contact": {
+    "sources": "https://github.com/Dyanmiccode/right-click-emulator",
+    "issues": "https://github.com/Dyanmiccode/right-click-emulator/issues"
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "fabric-api": "*",
+    "minecraft": "${game}",
+    "java": ">=${java}"
+  }
+}

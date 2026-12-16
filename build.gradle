@@ -1,0 +1,70 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath 'net.fabricmc:fabric-loom:1.19.3'
+    }
+}
+
+def targets = [
+    '1.21.1' : [game: '1.21.1',  yarn: 3, api: '0.116.19+1.21.1', input: 'legacy'],
+    '1.21.4' : [game: '1.21.4',  yarn: 8, api: '0.119.4+1.21.4',  input: 'legacy'],
+    '1.21.11': [game: '1.21.11', yarn: 6, api: '0.141.6+1.21.11', input: 'modern'],
+    '26.x'   : [game: '26.3', api: '0.165.2+26.3', input: 'unobfuscated']
+]
+
+def target = providers.gradleProperty('target').getOrElse('26.x')
+def config = targets[target]
+if (config == null) {
+    throw new GradleException("Choose -Ptarget from ${targets.keySet()}")
+}
+
+apply plugin: (config.yarn ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom')
+
+version = '0.1.0'
+group = 'io.github.dyanmiccode'
+base.archivesName = "right-click-emulator-mc${target}"
+layout.buildDirectory = file("build/${target}")
+def javaVersion = config.yarn ? 21 : 25
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    minecraft "com.mojang:minecraft:${config.game}"
+    if (config.yarn) {
+        mappings "net.fabricmc:yarn:${config.game}+build.${config.yarn}:v2"
+        modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${config.api}"
+    } else {
+        implementation 'net.fabricmc:fabric-loader:0.20.1'
+        implementation "net.fabricmc.fabric-api:fabric-api:${config.api}"
+    }
+}
+
+sourceSets.main.java {
+    srcDir "src/${config.input}/java"
+    if (config.yarn) {
+        srcDir 'src/yarn/java'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = javaVersion
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    def fields = [version: project.version, java: javaVersion,
+                  game: target == '26.x' ? '26.x' : "=${target}"]
+    inputs.properties(fields)
+    filesMatching('fabric.mod.json') { expand(fields) }
+    filesMatching('right_click_emulator.mixins.json') { expand(fields) }
+}
+
+test {
+    useJUnitPlatform()
+}
